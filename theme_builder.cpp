@@ -23,26 +23,45 @@ void build_theme(const char* path, RingMemory* const ring) {
     file_write(new_path, &output);
 }
 
-void build_layout(const char* path, RingMemory* const ring) {
-    UILayout layout = {0};
-    layout.data_size = 5 * MEGABYTE;
-    layout.data = memory_get(ring, layout.data_size, alignof(size_t));
+// .layouttxt -> .layoutbin: the parsed layout (@see UILayoutBin.h)
+// The elements are created when the layout is loaded (theme styles + language strings of the application)
+void build_layout(const char* path, const char* output_path, RingMemory* const ring) {
+    FileBody input = {0};
+    file_read(path, &input, ring);
+    ASSERT_TRUE(input.size);
 
-    layout_from_file_txt(&layout, path, ring);
+    const int32 line_count = ui_document_line_count((const char *) input.content, (int32) input.size);
+    byte* const doc_memory = memory_get(ring, ui_document_memory_size(line_count), sizeof(size_t));
 
+    UIDocument doc;
+    ui_document_parse(&doc, (const char *) input.content, (int32) input.size, doc_memory);
+
+    // The hash of the text file identifies the original (the user copies detect a changed original)
+    const uint64 source_hash = ui_layout_bin_source_hash(input.content, input.size);
+
+    // No data section: the default values of the data elements are part of the document
+    const int32 capacity = ui_layout_bin_size(&doc, NULL, 0);
     FileBody output = {0};
-    output.content = memory_get(ring, 5 * MEGABYTE, alignof(size_t));
-    output.size = layout_to_data(&layout, output.content);
+    output.content = memory_get(ring, capacity, alignof(size_t));
+    const int32 size = ui_layout_bin_write(&doc, source_hash, NULL, 0, output.content, capacity);
+    ASSERT_TRUE(size > 0);
+    output.size = size;
 
+    // Default: next to the text file
     char new_path[PATH_MAX_LENGTH];
-    str_replace(path, ".layouttxt", ".layoutbin", new_path);
+    if (output_path) {
+        str_copy(new_path, output_path);
+    } else {
+        str_replace(path, ".layouttxt", ".layoutbin", new_path);
+    }
+
     file_write(new_path, &output);
 }
 
 int main(int argc, char *argv[])
 {
     if (argc < 2) {
-        fprintf(stderr, "Usage: %s <input>\n", argv[0]);
+        fprintf(stderr, "Usage: %s <input> [output (layouts only, default: next to the input)]\n", argv[0]);
         return EXIT_FAILURE;
     }
 
@@ -51,17 +70,22 @@ int main(int argc, char *argv[])
     RingMemory memory_volatile = {0};
     ring_alloc(&memory_volatile, MEGABYTE * 11, MEGABYTE * 11);
 
-    char* extension = strrchr(argv[1], '.');
+    char* extension = str_right(argv[1], '.');
 
     char argv_path[PATH_MAX_LENGTH];
     relative_to_absolute(argv[1], argv_path);
 
-    if (strncmp(extension, ".themetxt", sizeof(".themetxt") - 1) == 0) {
+    if (str_compare(extension, ".themetxt", sizeof(".themetxt") - 1) == 0) {
         build_theme(argv_path, &memory_volatile);
         printf("\x1b[32mCreated theme %s\x1b[0m\n", argv_path);
-    } else if (strncmp(extension, ".layouttxt", sizeof(".layouttxt") - 1) == 0) {
-        build_layout(argv_path, &memory_volatile);
-        printf("\x1b[32mCreated layout %s\x1b[0m\n", argv_path);
+    } else if (str_compare(extension, ".layouttxt", sizeof(".layouttxt") - 1) == 0) {
+        char output_path[PATH_MAX_LENGTH];
+        if (argc > 2) {
+            relative_to_absolute(argv[2], output_path);
+        }
+
+        build_layout(argv_path, argc > 2 ? output_path : NULL, &memory_volatile);
+        printf("\x1b[32mCreated layout %s\x1b[0m\n", argc > 2 ? output_path : argv_path);
     } else {
         printf("\x1b[31mUnsupported file extension %s\x1b[0m\n", argv_path);
     }

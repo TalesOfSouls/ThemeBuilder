@@ -1,0 +1,78 @@
+version 2
+
+/////////////////////////////////////////////////////////////////////////
+// Hud of the editor, created by hud_ui_setup() (@see editor_hud_general.h)
+// Styles: general.themetxt
+// Syntax: @see scene2.layouttxt and cOMS/ui/UILayoutTxt.cpp
+// Strings: "@key" = lang/<language>/hud.layout.langtxt, "@@key" = global strings (assets/localization/general/<language>.langtxt)
+/////////////////////////////////////////////////////////////////////////
+
+// fps, apm, clock, net graph: top right, left of the minimap of scene2 (200 px + 5 px margin, @see scene2_hud.layouttxt)
+// fps (right of the top right corner, moved inside by the position)
+label hud_fps
+    style: hud_text
+    flags: +ignore_hit
+    anchor: top right / top left
+    pos: 363 0
+    pattern: @hud_fps
+    capacity: 11
+    update: hud_fps
+
+label hud_clock
+    style: hud_text
+    flags: +ignore_hit
+    anchor: top right
+    pos: 217 20
+    pattern: %s %f2
+    capacity: 14
+    update: hud_clock
+
+label hud_apm
+    style: hud_text
+    flags: +ignore_hit
+    anchor: top right / top left
+    pos: 277 0
+    pattern: @hud_apm
+    capacity: 11
+    update: hud_apm
+
+// Net graph (below fps/apm), multi line label
+label hud_net_graph
+    style: hud_text
+    flags: +ignore_hit
+    anchor: top right
+    pos: 217 60
+    capacity: 128
+    update: hud_net_graph
+
+// Console (top, full width): log table + input field, toggled by the console hotkey
+// The names are used by the code
+panel hud_console
+    style: hud_console
+    flags: +hitbox
+    size: 100% 300
+    hidden: true
+
+    // cell_capacity = MAX_LOG_LENGTH
+    table
+        style: hud_console_log
+        columns: @hud_console_columns
+        row_capacity: 128
+        cell_capacity: 256
+        size: 100% -20
+        widths: 0.038 0.962
+        update: hud_console_log
+
+    input hud_console_input
+        style: hud_console_input
+        max_length: 256
+        anchor: bottom left
+        size: 100% 20
+        on_submit: console_submit
+
+// Visibility controller: invisible element whose update function shows/hides the hud elements
+// (hidden elements don't run their own update functions)
+custom
+    // update_tick: shows/hides windows when a hotkey changes the visibility -> every tick, not only in content ticks
+    flags: +ignore_hit +update_tick
+    update: hud_visibility
