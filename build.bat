@@ -57,30 +57,21 @@ if not exist "%DESTINATION_DIR%" mkdir "%DESTINATION_DIR%"
 del "%DESTINATION_DIR%\*.pdb" /F /Q > NUL 2> NUL
 del "%DESTINATION_DIR%\*.idb" /F /Q > NUL 2> NUL
 
+REM Log level (@see cOMS/log/Log.h): 1 = default + release, 3 = explicit debug build (-d)
 set "BUILD_TYPE=DEBUG"
-<<<<<<< HEAD
-set "BUILD_FLAGS=/Od /Z7 /WX /FC /RTC1 /DDEBUG"
-=======
 set "BUILD_FLAGS=/Od /Z7 /WX /FC /RTC1 /DDEBUG /D LOG_LEVEL=1"
-
->>>>>>> d1e15c6789cbddef7c6ed59a70ad4586ada96e4b
 set "DEBUG_DATA=/Fd"%DESTINATION_DIR%\%EXE_NAME%.pdb" /Fm"%DESTINATION_DIR%\%EXE_NAME%.map""
 
 if "%~1"=="-r" (
     set "BUILD_TYPE=RELEASE"
-<<<<<<< HEAD
-    set "BUILD_FLAGS=/O2 /D NDEBUG"
-    set "DEBUG_DATA="
-)
-=======
     set "BUILD_FLAGS=/O2 /D NDEBUG /D LOG_LEVEL=1"
-
     set "DEBUG_DATA="
 )
-if "%1"=="-d" (
+
+if "%~1"=="-d" (
     set "BUILD_TYPE=DEBUG"
     set "BUILD_FLAGS=/Od /Z7 /WX /FC /RTC1 /DDEBUG /D LOG_LEVEL=3"
->>>>>>> d1e15c6789cbddef7c6ed59a70ad4586ada96e4b
+)
 
 REM No cpu feature flags (__SSE4_2__, __AVX2__, ...): cOMS uses its portable code paths -> the exe runs on every cpu
 REM of the architecture. /fp:precise: the output files are the same on every platform (the tests compare them)

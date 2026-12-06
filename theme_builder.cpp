@@ -1,4 +1,5 @@
 #include "../cOMS/ui/UITheme.cpp"
+#include "../cOMS/system/Console.h"
 #include "../cOMS/ui/UILayout.cpp"
 #include "../cOMS/utils/StringUtils.h"
 
@@ -61,11 +62,11 @@ void build_layout(const char* path, const char* output_path, RingMemory* const r
 int main(int argc, char *argv[])
 {
     if (argc < 2) {
-        fprintf(stderr, "Usage: %s <input> [output (layouts only, default: next to the input)]\n", argv[0]);
+        eprintf_fast("Usage: %s <input> [output (layouts only, default: next to the input)]\n", argv[0]);
         return EXIT_FAILURE;
     }
 
-    printf("Generating theme/layout...\n");
+    print_fast(simple_string_literal<const char>("Generating theme/layout...\n"));
 
     RingMemory memory_volatile = {0};
     ring_alloc(&memory_volatile, MEGABYTE * 11, MEGABYTE * 11);
@@ -77,7 +78,7 @@ int main(int argc, char *argv[])
 
     if (str_compare(extension, ".themetxt", sizeof(".themetxt") - 1) == 0) {
         build_theme(argv_path, &memory_volatile);
-        printf("\x1b[32mCreated theme %s\x1b[0m\n", argv_path);
+        printf_fast("\x1b[32mCreated theme %s\x1b[0m\n", argv_path);
     } else if (str_compare(extension, ".layouttxt", sizeof(".layouttxt") - 1) == 0) {
         char output_path[PATH_MAX_LENGTH];
         if (argc > 2) {
@@ -85,9 +86,9 @@ int main(int argc, char *argv[])
         }
 
         build_layout(argv_path, argc > 2 ? output_path : NULL, &memory_volatile);
-        printf("\x1b[32mCreated layout %s\x1b[0m\n", argc > 2 ? output_path : argv_path);
+        printf_fast("\x1b[32mCreated layout %s\x1b[0m\n", argc > 2 ? output_path : argv_path);
     } else {
-        printf("\x1b[31mUnsupported file extension %s\x1b[0m\n", argv_path);
+        printf_fast("\x1b[31mUnsupported file extension %s\x1b[0m\n", argv_path);
     }
 
     return 0;

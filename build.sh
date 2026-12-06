@@ -19,11 +19,14 @@ if [ ! -f "$SCRIPT_DIR/../cOMS/stdlib/Types.h" ]; then
     exit 1
 fi
 
+# Log level (@see cOMS/log/Log.h): 1 = default + release, 3 = explicit debug build (-d), same as build.bat
 BUILD_TYPE="DEBUG"
-BUILD_FLAGS="-g -O0 -DDEBUG -fsanitize=address -fsanitize=undefined -fno-omit-frame-pointer"
+BUILD_FLAGS="-g -O0 -DDEBUG -DLOG_LEVEL=1 -fsanitize=address -fsanitize=undefined -fno-omit-frame-pointer"
 if [ "$1" = "-r" ]; then
     BUILD_TYPE="RELEASE"
-    BUILD_FLAGS="-O2 -DNDEBUG"
+    BUILD_FLAGS="-O2 -DNDEBUG -DLOG_LEVEL=1"
+elif [ "$1" = "-d" ]; then
+    BUILD_FLAGS="-g -O0 -DDEBUG -DLOG_LEVEL=3 -fsanitize=address -fsanitize=undefined -fno-omit-frame-pointer"
 fi
 
 mkdir -p "$DESTINATION_DIR"
